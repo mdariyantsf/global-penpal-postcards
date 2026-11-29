@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export const POST_SELECT =
-  "id, content, media_path, media_type, created_at, user_id, profiles(id, name, country), likes(user_id), comments(count)";
+  "id, content, media_path, media_type, created_at, user_id, profiles:profiles!posts_user_id_fkey(id, name, country), likes(user_id), comments(count)";
 
 export async function fetchPosts(userId?: string) {
   let q = supabase.from("posts").select(POST_SELECT).order("created_at", { ascending: false }).limit(100);
