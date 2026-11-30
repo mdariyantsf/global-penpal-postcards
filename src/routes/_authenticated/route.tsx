@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { LogOut, Newspaper, Shield, User, Users } from "lucide-react";
+import { LogOut, Newspaper, Shield, User, Users, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { signOutEverywhere, useIsAdmin } from "@/lib/app-data";
 
@@ -26,6 +26,7 @@ function AppShell() {
   const items = [
     { to: "/feed", label: "Feed", icon: Newspaper },
     { to: "/members", label: "Pen pals", icon: Users },
+    { to: "/messages", label: "Messages", icon: MessageCircle },
     { to: "/profile", label: "Profile", icon: User },
     ...(isAdmin.data ? [{ to: "/admin", label: "Admin", icon: Shield }] : []),
   ] as const;
