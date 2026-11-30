@@ -8,6 +8,7 @@ import { ReportDialog } from "@/components/app/ReportDialog";
 import { BlockButton } from "@/components/app/BlockButton";
 import { fetchPosts } from "@/components/app/posts";
 import { PostCard } from "@/components/app/PostCard";
+import { Avatar } from "@/components/app/Avatar";
 
 export const Route = createFileRoute("/_authenticated/members/$id")({
   head: () => ({ meta: [{ title: "Member — GlobalMeet" }, { name: "description", content: "A GlobalMeet member profile." }, { property: "og:title", content: "Member — GlobalMeet" }, { property: "og:description", content: "A GlobalMeet member profile." }, { property: "og:type", content: "profile" }, { name: "twitter:card", content: "summary" }] }),
@@ -28,6 +29,7 @@ function MemberPage() {
   return (
     <div className="space-y-4">
       <section className="rounded-xl border bg-card p-5 shadow-card">
+        <Avatar path={p.avatar_path} name={p.name || "Member"} className="mb-3 size-20 text-2xl" />
         <h1 className="font-display text-3xl text-primary">{p.name || "Member"}</h1>
         <p className="text-sm text-muted-foreground">{[p.country, p.language].filter(Boolean).join(" · ")}</p>
         {p.bio && <p className="mt-3 whitespace-pre-wrap">{p.bio}</p>}

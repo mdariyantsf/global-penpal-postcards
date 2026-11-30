@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { signOutEverywhere, useMe } from "@/lib/app-data";
+import { MAX_UPLOAD_BYTES, signOutEverywhere, useMe } from "@/lib/app-data";
+import { Avatar } from "@/components/app/Avatar";
 import { deleteMyAccount } from "@/lib/account.functions";
 
 export const Route = createFileRoute("/_authenticated/profile")({
@@ -33,6 +34,21 @@ function ProfilePage() {
     toast.success("Profile saved");
     qc.invalidateQueries();
   }
+  async function uploadPhoto(file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return void toast.error("Please choose an image");
+    if (file.size > MAX_UPLOAD_BYTES) return void toast.error("Images must be 25 MB or smaller");
+    const ext = (file.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const path = `${me.data!.id}/avatar-${crypto.randomUUID()}.${ext}`;
+    const up = await supabase.storage.from("media").upload(path, file, { contentType: file.type });
+    if (up.error) return void toast.error("Upload failed");
+    const old = profile.data?.avatar_path;
+    const { error } = await supabase.from("profiles").update({ avatar_path: path }).eq("id", me.data!.id);
+    if (error) { await supabase.storage.from("media").remove([path]); return void toast.error("Could not save your photo"); }
+    if (old) await supabase.storage.from("media").remove([old]);
+    toast.success("Profile photo updated");
+    qc.invalidateQueries();
+  }
   async function deleteAccount() {
     if (!window.confirm("Delete your account and all your content? This cannot be undone.")) return;
     try { await del(); } catch { return void toast.error("Could not delete your account"); }
@@ -44,6 +60,11 @@ function ProfilePage() {
     <div className="space-y-6">
       <form onSubmit={(e) => { e.preventDefault(); save(); }} className="space-y-4 rounded-xl border bg-card p-5 shadow-card">
         <h1 className="font-display text-2xl text-primary">My profile</h1>
+        <div className="flex items-center gap-4">
+          <Avatar path={profile.data?.avatar_path ?? null} name={form.name || "Me"} className="size-20 text-2xl" />
+          <Label htmlFor="photo" className="cursor-pointer rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted">Change photo</Label>
+          <input id="photo" type="file" accept="image/*" className="hidden" onChange={(e) => { uploadPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+        </div>
         {FIELDS.map(([k, label, max]) => (
           <div key={k} className="space-y-1.5"><Label htmlFor={k}>{label}</Label><Input id={k} maxLength={max} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} /></div>
         ))}

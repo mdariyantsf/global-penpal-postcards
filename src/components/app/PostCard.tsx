@@ -10,6 +10,7 @@ import { useSignedUrl } from "@/lib/app-data";
 import { ReportDialog } from "./ReportDialog";
 import { BlockButton } from "./BlockButton";
 import type { FeedPost } from "./posts";
+import { Avatar } from "./Avatar";
 
 function Media({ path, type }: { path: string; type: string | null }) {
   const url = useSignedUrl(path);
@@ -73,7 +74,7 @@ function Comments({ postId, myId }: { postId: string; myId: string }) {
   );
 }
 
-export function PostCard({ post, myId }: { post: FeedPost; myId: string }) {
+export function PostCard({ post, myId }: { post: FeedPost; myId: string | null }) {
   const qc = useQueryClient();
   const [showComments, setShowComments] = useState(false);
   const liked = post.likes.some((l) => l.user_id === myId);
@@ -82,6 +83,7 @@ export function PostCard({ post, myId }: { post: FeedPost; myId: string }) {
   const author = post.profiles?.name || "Member";
 
   async function toggleLike() {
+    if (!myId) return void toast("Sign up to like posts", { description: "Create a free GlobalMeet account to join in." });
     const { error } = liked
       ? await supabase.from("likes").delete().eq("post_id", post.id).eq("user_id", myId)
       : await supabase.from("likes").insert({ post_id: post.id, user_id: myId });
@@ -100,16 +102,21 @@ export function PostCard({ post, myId }: { post: FeedPost; myId: string }) {
 
   return (
     <article className="rounded-xl border bg-card p-4 shadow-card">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+      <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
+        <Avatar path={post.profiles?.avatar_path ?? null} name={author} />
         <div className="min-w-0">
-          <Link to="/members/$id" params={{ id: post.user_id }} className="block truncate font-semibold text-primary">{author}</Link>
+          {myId ? (
+            <Link to="/members/$id" params={{ id: post.user_id }} className="block truncate font-semibold text-primary">{author}</Link>
+          ) : (
+            <p className="truncate font-semibold text-primary">{author}</p>
+          )}
           <p className="text-xs text-muted-foreground">
             {post.profiles?.country ? `${post.profiles.country} · ` : ""}{new Date(post.created_at).toLocaleString()}
           </p>
         </div>
-        {mine && (
+        {mine ? (
           <Button variant="ghost" size="sm" onClick={deletePost} className="text-muted-foreground"><Trash2 className="size-4" /> Delete</Button>
-        )}
+        ) : <span />}
       </header>
       {post.content && <p className="mt-3 whitespace-pre-wrap break-words">{post.content}</p>}
       {post.media_path && <div className="mt-3"><Media path={post.media_path} type={post.media_type} /></div>}
@@ -117,17 +124,17 @@ export function PostCard({ post, myId }: { post: FeedPost; myId: string }) {
         <Button variant="ghost" size="sm" onClick={toggleLike} aria-pressed={liked} className={liked ? "text-accent" : "text-muted-foreground"}>
           <Heart className={liked ? "size-4 fill-current" : "size-4"} /> {post.likes.length}
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => setShowComments((v) => !v)} className="text-muted-foreground">
+        <Button variant="ghost" size="sm" onClick={() => (myId ? setShowComments((v) => !v) : toast("Sign up to read and write comments", { description: "Create a free GlobalMeet account to join in." }))} className="text-muted-foreground">
           <MessageCircle className="size-4" /> {commentCount}
         </Button>
-        {!mine && (
+        {!mine && myId && (
           <div className="ml-auto flex">
             <ReportDialog myId={myId} target={{ postId: post.id }} />
             <BlockButton myId={myId} otherId={post.user_id} name={author} />
           </div>
         )}
       </div>
-      {showComments && <Comments postId={post.id} myId={myId} />}
+      {showComments && myId && <Comments postId={post.id} myId={myId} />}
     </article>
   );
 }

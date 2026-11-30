@@ -15,6 +15,6 @@ export const Route = createFileRoute("/")({
   }),
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
-    throw redirect({ to: data.user ? "/feed" : "/auth" });
+    throw redirect({ to: data.user ? "/feed" : "/explore" });
   },
 });
