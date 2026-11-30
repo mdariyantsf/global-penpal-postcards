@@ -2,7 +2,7 @@
 
 **A safe pen-pal community for students around the world.**
 
-Live app: https://global-penpal-postcards.lovable.app
+Live app: https://globalmeet.pages.dev
 
 GlobalMeet helps students aged 13 and over meet peers from other countries, become pen pals and share photos, videos and ideas. It was built for the CSC Winter Sparkathon 2026 (theme: technology that helps people connect, support each other and share meaningful experiences).
 
