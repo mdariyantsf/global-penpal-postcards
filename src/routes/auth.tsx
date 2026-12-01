@@ -1,12 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
-import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { EmailCodeForm } from "@/components/app/EmailCodeForm";
+import { emailSchema, signUpSchema } from "@/lib/auth-schemas";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { mode?: "signup" } => (s["mode"] === "signup" ? { mode: "signup" } : {}),
@@ -23,22 +24,43 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-const signUpSchema = z.object({
-  name: z.string().trim().min(1, "Please enter your name").max(80),
-  email: z.string().trim().email("Enter a valid email").max(255),
-  password: z.string().min(8, "Password must be at least 8 characters").max(72),
-});
-
 function AuthPage() {
   const navigate = useNavigate();
   const search = Route.useSearch();
-  const [mode, setMode] = useState<"signin" | "signup">(search.mode ?? "signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot">(search.mode ?? "signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [resendAt, setResendAt] = useState(0);
+
+  async function verifyCode(code: string) {
+    if (!sentTo) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({ email: sentTo, token: code, type: "signup" });
+      if (error) { toast.error("The code is invalid or expired. Request a new email."); return; }
+      const { data, error: userError } = await supabase.auth.getUser();
+      if (userError || !data.user) { toast.error("Verification could not be completed"); return; }
+      await navigate({ to: "/feed", replace: true });
+    } catch { toast.error("Could not verify the code. Please try again."); }
+    finally { setBusy(false); }
+  }
+
+  async function resend() {
+    if (!sentTo || busy) return;
+    if (Date.now() < resendAt) { toast.error("Please wait a minute before requesting another email"); return; }
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resend({ type: "signup", email: sentTo, options: { emailRedirectTo: window.location.origin } });
+      if (error) { toast.error(error.message); return; }
+      setResendAt(Date.now() + 60000);
+      toast.success("Confirmation email requested");
+    } catch { toast.error("Could not resend the email"); }
+    finally { setBusy(false); }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -48,7 +70,7 @@ function AuthPage() {
         const parsed = signUpSchema.safeParse({ name, email, password });
         if (!parsed.success) return void toast.error(parsed.error.issues[0]?.message ?? "Check your details");
         if (!accepted) return void toast.error("Please confirm you are 13 or older and accept the community rules");
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email: parsed.data.email,
           password: parsed.data.password,
           options: {
@@ -57,12 +79,22 @@ function AuthPage() {
           },
         });
         if (error) return void toast.error(error.message);
+        if (data.session) { await navigate({ to: "/feed", replace: true }); return; }
         setSentTo(parsed.data.email);
+        setResendAt(Date.now() + 60000);
+      } else if (mode === "forgot") {
+        const parsed = emailSchema.safeParse(email);
+        if (!parsed.success) return void toast.error("Enter a valid email");
+        const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, { redirectTo: `${window.location.origin}/reset-password` });
+        if (error) return void toast.error(error.message);
+        setSentTo(parsed.data);
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) return void toast.error(error.message);
         navigate({ to: "/feed", replace: true });
       }
+    } catch {
+      toast.error("Could not complete the request. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -80,15 +112,17 @@ function AuthPage() {
           <div className="mt-10 rounded-xl border bg-card p-6 shadow-card">
             <h2 className="font-display text-2xl text-primary">Check your email</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              We sent a confirmation link to <span className="font-medium text-foreground">{sentTo}</span>. Open it to finish joining GlobalMeet.
+              {mode === "forgot" ? "If an account exists for " : "Check the email sent to "}<span className="font-medium text-foreground">{sentTo}</span>{mode === "forgot" ? ", you will receive password-reset instructions. Check your spam folder too." : ". Open the confirmation link, or enter the code if your email includes one."}
             </p>
+            {mode === "signup" && <div className="mt-5 space-y-3"><EmailCodeForm busy={busy} onVerify={verifyCode} /><Button variant="ghost" disabled={busy} className="w-full" onClick={resend}>Resend confirmation email</Button></div>}
+            {mode === "forgot" && <Button variant="outline" className="mt-5 w-full" onClick={() => navigate({ to: "/reset-password" })}>Enter a recovery code</Button>}
             <Button variant="outline" className="mt-5 w-full" onClick={() => { setSentTo(null); setMode("signin"); }}>
               Back to sign in
             </Button>
           </div>
         ) : (
           <form onSubmit={onSubmit} className="mt-10 space-y-4 rounded-xl border bg-card p-6 shadow-card">
-            <h2 className="font-display text-2xl text-primary">{mode === "signin" ? "Sign in" : "Create account"}</h2>
+            <h2 className="font-display text-2xl text-primary">{mode === "signin" ? "Sign in" : mode === "forgot" ? "Forgot password" : "Create account"}</h2>
             {mode === "signup" && (
               <div className="space-y-1.5">
                 <Label htmlFor="name">Name</Label>
@@ -99,10 +133,10 @@ function AuthPage() {
               <Label htmlFor="email">Email</Label>
               <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
-            <div className="space-y-1.5">
+            {mode !== "forgot" && <div className="space-y-1.5">
               <Label htmlFor="password">Password</Label>
               <Input id="password" type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} required />
-            </div>
+            </div>}
             {mode === "signup" && (
               <div className="flex items-start gap-3">
                 <Checkbox id="rules" checked={accepted} onCheckedChange={(v) => setAccepted(v === true)} className="mt-0.5" />
@@ -110,11 +144,12 @@ function AuthPage() {
               </div>
             )}
             <Button type="submit" className="w-full" disabled={busy || (mode === "signup" && !accepted)}>
-              {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Sign up"}
+              {busy ? "Please wait…" : mode === "signin" ? "Sign in" : mode === "forgot" ? "Send reset email" : "Sign up"}
             </Button>
-            <button type="button" className="w-full text-sm text-muted-foreground underline-offset-4 hover:underline" onClick={() => setMode(mode === "signin" ? "signup" : "signin")}>
+            {mode === "signin" && <Button type="button" variant="link" className="w-full" onClick={() => setMode("forgot")}>Forgot password?</Button>}
+            <Button type="button" variant="link" className="w-full" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setPassword(""); }}>
               {mode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}
-            </button>
+            </Button>
             <Link to="/explore" className="block text-center text-sm text-muted-foreground underline-offset-4 hover:underline">Look around without an account</Link>
           </form>
         )}

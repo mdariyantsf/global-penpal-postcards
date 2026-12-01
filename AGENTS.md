@@ -31,3 +31,6 @@ use the editor.
 
 ## Project rules
 - Guests (signed out) see /explore: read-only feed; anon DB access limited to posts, profile name/country/photo, like/comment counts. Why: user wanted a guest preview without exposing private data.
+- Auth-user directories and bans use authenticated server functions with a database role check before loading privileged helpers; this prevents email exposure and unauthorized moderation.
+- Restrictive active-member policies recheck account confirmation and bans in the database, so existing tokens cannot bypass suspension.
+- Email verification and recovery use hosted Auth codes or links, never custom OTP storage; custom code emails require the managed email scaffold.

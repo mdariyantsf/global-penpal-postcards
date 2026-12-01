@@ -1,0 +1,23 @@
+import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { otpSchema } from "@/lib/auth-schemas";
+
+export function EmailCodeForm({ busy, onVerify }: { busy: boolean; onVerify: (code: string) => Promise<void> }) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const parsed = otpSchema.safeParse(code);
+    if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Check your code"); return; }
+    setError("");
+    await onVerify(parsed.data);
+  }
+  return <form onSubmit={submit} className="space-y-3">
+    <Label htmlFor="email-code">Email verification code</Label>
+    <Input id="email-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} aria-describedby={error ? "code-error" : undefined} required />
+    {error && <p id="code-error" role="alert" className="text-sm text-destructive">{error}</p>}
+    <Button type="submit" disabled={busy || code.length !== 6} className="w-full">{busy ? "Please wait…" : "Verify code"}</Button>
+  </form>;
+}

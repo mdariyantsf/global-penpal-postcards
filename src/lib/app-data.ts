@@ -20,8 +20,10 @@ export function useIsAdmin() {
     queryKey: ["is-admin", me.data?.id],
     enabled: !!me.data,
     queryFn: async () => {
-      const { data } = await supabase.from("user_roles").select("role").eq("role", "admin").maybeSingle();
-      return !!data;
+      if (!me.data) return false;
+      const { data, error } = await supabase.rpc("has_role", { _user_id: me.data.id, _role: "admin" });
+      if (error) throw error;
+      return data === true;
     },
   });
 }

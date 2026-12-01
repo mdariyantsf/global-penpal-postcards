@@ -29,6 +29,13 @@
       "when": 1796005377116,
       "tag": "0003_avatars_and_guest_view",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796111022088,
+      "tag": "0004_enforce_verified_owner_and_member_bans",
+      "breakpoints": true
     }
   ]
 }
