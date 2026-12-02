@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { LogOut, Newspaper, Shield, User, Users, MessageCircle } from "lucide-react";
+import { Newspaper, Shield, User, Users, MessageCircle } from "lucide-react";
+import { AccountMenu } from "@/components/app/AccountMenu";
 import { supabase } from "@/integrations/supabase/client";
 import { signOutEverywhere, useIsAdmin } from "@/lib/app-data";
 
@@ -37,9 +38,7 @@ function AppShell() {
       <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
           <Link to="/feed" className="font-display text-2xl font-bold text-primary">GlobalMeet</Link>
-          <button onClick={handleSignOut} className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted">
-            <LogOut className="size-4" /> Log out
-          </button>
+          <AccountMenu onSignOut={handleSignOut} />
         </div>
       </header>
       <main className="mx-auto max-w-2xl px-4 py-5">

@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
+- Study Guide sends PDFs directly to authenticated streaming server functions using the AI Gateway SDK; no public storage or server-side conversation globals, to keep learning material private.
 - Guests (signed out) see /explore: read-only feed; anon DB access limited to posts, profile name/country/photo, like/comment counts. Why: user wanted a guest preview without exposing private data.
 - Auth-user directories and bans use authenticated server functions with a database role check before loading privileged helpers; this prevents email exposure and unauthorized moderation.
 - Restrictive active-member policies recheck account confirmation and bans in the database, so existing tokens cannot bypass suspension.
