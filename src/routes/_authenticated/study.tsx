@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { validStudyFile } from "@/lib/study";
 import { buildStudy, type StudyMode } from "@/lib/smart-study";
+import { generalAnswer } from "@/lib/general-answer";
 
 export const Route = createFileRoute("/_authenticated/study")({
   head: () => ({ meta: [
@@ -58,7 +59,14 @@ function StudyPage() {
     finally { setReading(false); }
   }
 
-  function run(mode: StudyMode, title: string) {
+  const [asking, setAsking] = useState(false);
+  async function run(mode: StudyMode, title: string) {
+    if (mode === "ask" && !material.length) {
+      setAsking(true);
+      const content = await generalAnswer(question);
+      setResults((r) => [{ title, content }, ...r]); setQuestion(""); setAsking(false);
+      return;
+    }
     if (!material.length) { toast.error("Upload a PDF or paste chapter text first."); return; }
     setResults((r) => [{ title, content: buildStudy(mode, material, question) }, ...r]);
   }
@@ -81,11 +89,11 @@ function StudyPage() {
     </div>
     {!fileName && <div className="space-y-1"><Label htmlFor="study-text">Or paste chapter text</Label><Textarea id="study-text" value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="Paste a chapter or passage…" className="min-h-28" /></div>}
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Study tools">
-      {MODES.map((m) => <Button key={m.id} variant="outline" onClick={() => run(m.id, m.label)} disabled={reading}><m.icon className="size-4" />{m.label}</Button>)}
+      {MODES.map((m) => <Button key={m.id} variant="outline" onClick={() => void run(m.id, m.label)} disabled={reading}><m.icon className="size-4" />{m.label}</Button>)}
     </div>
-    <form onSubmit={(e) => { e.preventDefault(); if (question.trim()) run("ask", `Q: ${question.trim()}`); }} className="space-y-2">
-      <Label htmlFor="study-question">Ask about your material</Label>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><Textarea id="study-question" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What does chapter 1 say about…" className="min-h-12" maxLength={500} /><Button type="submit" disabled={!question.trim() || reading} aria-label="Ask"><Send className="size-4" /></Button></div>
+    <form onSubmit={(e) => { e.preventDefault(); if (question.trim()) void run("ask", `Q: ${question.trim()}`); }} className="space-y-2">
+      <Label htmlFor="study-question">Ask anything</Label><p className="text-xs text-muted-foreground">{material.length ? "Answers come from your material." : "No PDF? Answers come from Wikipedia and a dictionary."}</p>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><Textarea id="study-question" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={material.length ? "What does chapter 1 say about…" : "What is photosynthesis?"} className="min-h-12" maxLength={500} /><Button type="submit" disabled={!question.trim() || reading || asking} aria-label="Ask"><Send className="size-4" /></Button></div>
     </form>
     <section aria-label="Study results" aria-live="polite" className="space-y-6">
       {!results.length && <div className="py-10 text-center"><HelpCircle className="mx-auto mb-3 size-10 text-muted-foreground" /><p className="text-sm text-muted-foreground">Add material, then pick a tool.</p></div>}

@@ -20,3 +20,15 @@ describe("smart study engine", () => {
     expect(buildStudy("notes", [""])).toMatch(/No readable text/);
   });
 });
+
+import { smallTalk, topicOf } from "@/lib/general-answer";
+describe("general questions without a PDF", () => {
+  it("pulls the topic out of a question", () => {
+    expect(topicOf("What is photosynthesis?")).toBe("photosynthesis");
+    expect(topicOf("Who was Isaac Newton?")).toBe("Isaac Newton");
+  });
+  it("replies to greetings without a lookup", () => {
+    expect(smallTalk("hello")).toBeTruthy();
+    expect(smallTalk("What is gravity?")).toBeUndefined();
+  });
+});
