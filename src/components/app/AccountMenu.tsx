@@ -7,7 +7,7 @@ export function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
   return <DropdownMenu>
     <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" aria-label="Account menu"><User className="size-4" /><ChevronDown className="size-4" /></Button></DropdownMenuTrigger>
     <DropdownMenuContent align="end">
-      <DropdownMenuItem asChild><Link to="/study"><BookOpen />AI Study Guide</Link></DropdownMenuItem>
+      <DropdownMenuItem asChild><Link to="/study"><BookOpen />Study Guide</Link></DropdownMenuItem>
       <DropdownMenuItem asChild><Link to="/profile"><User />My profile</Link></DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem onSelect={onSignOut}><LogOut />Log out</DropdownMenuItem>
