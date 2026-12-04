@@ -14,12 +14,41 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_guide_messages: {
+        Row: {
+          client_id: string
+          created_at: string
+          id: string
+          parts: NonNullable<Json>
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          id?: string
+          parts?: NonNullable<Json>
+          role: string
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          id?: string
+          parts?: NonNullable<Json>
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       blocks: {
         Row: {
           blocked_id: string
           blocker_id: string
           created_at: string
         }
+        ComputedFields: never
         Insert: {
           blocked_id: string
           blocker_id: string
@@ -55,6 +84,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -94,6 +124,7 @@ export type Database = {
           receiver_id: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -131,6 +162,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           post_id: string
@@ -166,6 +198,7 @@ export type Database = {
           requester_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           addressee_id: string
           created_at?: string
@@ -206,6 +239,7 @@ export type Database = {
           media_type: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
@@ -243,6 +277,7 @@ export type Database = {
           language: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           avatar_path?: string | null
           bio?: string
@@ -274,6 +309,7 @@ export type Database = {
           reason: string
           reporter_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -320,6 +356,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -344,7 +381,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_active_member: { Args: never; Returns: boolean }
+      is_active_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_blocked_between: { Args: { _a: string; _b: string }; Returns: boolean }
     }
     Enums: {

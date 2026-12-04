@@ -36,6 +36,20 @@
       "when": 1796111022088,
       "tag": "0004_enforce_verified_owner_and_member_bans",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796364915351,
+      "tag": "0005_ai_guide_account_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796364954739,
+      "tag": "0006_ai_guide_private_attachments",
+      "breakpoints": true
     }
   ]
 }

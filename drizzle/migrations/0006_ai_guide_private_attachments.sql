@@ -1,0 +1,2 @@
+CREATE POLICY "Owners upload AI attachments" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'ai-guide' AND (storage.foldername(name))[1] = auth.uid()::text AND public.is_active_member());
+CREATE POLICY "Owners read AI attachments" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'ai-guide' AND (storage.foldername(name))[1] = auth.uid()::text AND public.is_active_member());

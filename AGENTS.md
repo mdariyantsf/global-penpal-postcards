@@ -30,7 +30,9 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Study Guide runs fully in the browser (pdfjs text extraction + rule-based engine in src/lib/smart-study.ts); no AI service or API key, so it works on Vercel and keeps material private.
+- AI Guide uses an explicit key-free Pollinations Classic browser streaming adapter instead of Gateway/server streaming: the user requires Vercel without inference credentials; do not add keys, silently switch providers or automatically resend uncertain requests.
+- AI Guide has one account-persisted UIMessage conversation with owner/active-member RLS and private attachment storage; this preserves cross-device history without exposing another member's material.
+- Use AI Elements for chat rendering/composition, and browser-only lazy PDF/OCR extraction; the text-only provider receives extracted text, never pretend it understands images, video scenes or audio.
 - Guests (signed out) see /explore: read-only feed; anon DB access limited to posts, profile name/country/photo, like/comment counts. Why: user wanted a guest preview without exposing private data.
 - Auth-user directories and bans use authenticated server functions with a database role check before loading privileged helpers; this prevents email exposure and unauthorized moderation.
 - Restrictive active-member policies recheck account confirmation and bans in the database, so existing tokens cannot bypass suspension.

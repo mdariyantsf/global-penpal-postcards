@@ -1,4 +1,6 @@
 # Account security and admin updates
+- [ ] Replace Study Guide with key-free general AI Guide and plus-menu attachments.
+- [ ] Save the single AI conversation to each account and verify reload/security.
 - [x] Add authenticated AI Study Guide with PDF input, chapter teaching, follow-up questions, and downloadable notes.
 - [x] Verify Study Guide with a real signed-in PDF lesson, follow-up, notes download, mobile layout, and guest restriction.
 - [x] Add signup code verification and resend, retaining confirmation-link support.
