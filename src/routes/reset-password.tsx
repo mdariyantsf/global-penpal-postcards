@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EmailCodeForm } from "@/components/app/EmailCodeForm";
-import { emailSchema, passwordSchema } from "@/lib/auth-schemas";
+import { passwordSchema } from "@/lib/auth-schemas";
+import { requestEmailCode, verifyEmailCode } from "@/lib/email-verification";
 import { signOutEverywhere } from "@/lib/app-data";
 
 export const Route = createFileRoute("/reset-password")({
@@ -30,6 +31,7 @@ function ResetPasswordPage() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
+  const [resendAt, setResendAt] = useState(0);
   const recoveryEvent = useQuery({ queryKey: ["password-recovery"], queryFn: () => false, enabled: false, initialData: false });
   useEffect(() => {
     let cancelled = false;
@@ -49,21 +51,31 @@ function ResetPasswordPage() {
   }, [recoveryEvent.data]);
 
   async function verify(code: string) {
-    const parsed = emailSchema.safeParse(email);
-    if (!parsed.success) { toast.error("Enter a valid email"); return; }
+    if (busy) return;
     setBusy(true);
     try {
-      const { error } = await supabase.auth.verifyOtp({ email: parsed.data, token: code, type: "recovery" });
-      if (error) { toast.error("The recovery code is invalid or expired"); return; }
-      const { data, error: userError } = await supabase.auth.getUser();
-      if (userError || !data.user) { toast.error("Could not verify the recovery session"); return; }
+      await verifyEmailCode(email, code, "recovery");
+      qc.setQueryData(["password-recovery"], true);
       setReady(true);
-    } catch { toast.error("Could not verify the recovery code"); }
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not verify the recovery code"); }
+    finally { setBusy(false); }
+  }
+
+  async function resend() {
+    if (busy) return;
+    if (Date.now() < resendAt) { toast.error("Please wait a minute before requesting another email"); return; }
+    setBusy(true);
+    try {
+      await requestEmailCode(email, "recovery");
+      setResendAt(Date.now() + 60000);
+      toast.success("If an account exists, a recovery email has been requested.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not request the recovery email"); }
     finally { setBusy(false); }
   }
 
   async function reset(event: FormEvent) {
     event.preventDefault();
+    if (!ready || busy) return;
     const parsed = passwordSchema.safeParse(password);
     if (!parsed.success) { toast.error(parsed.error.issues[0]?.message ?? "Check your password"); return; }
     if (password !== confirm) { toast.error("Passwords do not match"); return; }
@@ -85,9 +97,10 @@ function ResetPasswordPage() {
       <div className="space-y-2"><Label htmlFor="confirm-password">Confirm new password</Label><Input id="confirm-password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required /></div>
       <Button disabled={busy} className="w-full">{busy ? "Please wait…" : "Save new password"}</Button>
     </form> : <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">Open the password-reset link from your email. If your email includes a recovery code, enter it below.</p>
+      <p className="text-sm text-muted-foreground">Enter your email and recovery code to reset your password.</p>
       <div className="space-y-2"><Label htmlFor="recovery-email">Email</Label><Input id="recovery-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
       <EmailCodeForm busy={busy} onVerify={verify} />
+      <Button variant="ghost" disabled={busy} className="w-full" onClick={resend}>Request a new recovery email</Button>
     </div>}
     <Link to="/auth" className="block text-sm text-primary underline">Back to sign in</Link>
   </main></div>;

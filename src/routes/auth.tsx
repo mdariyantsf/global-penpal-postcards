@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmailCodeForm } from "@/components/app/EmailCodeForm";
 import { emailSchema, signUpSchema } from "@/lib/auth-schemas";
+import { requestEmailCode, verifyEmailCode } from "@/lib/email-verification";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { mode?: "signup" } => (s["mode"] === "signup" ? { mode: "signup" } : {}),
@@ -26,6 +28,7 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const search = Route.useSearch();
   const [mode, setMode] = useState<"signin" | "signup" | "forgot">(search.mode ?? "signin");
   const [name, setName] = useState("");
@@ -37,15 +40,14 @@ function AuthPage() {
   const [resendAt, setResendAt] = useState(0);
 
   async function verifyCode(code: string) {
-    if (!sentTo) return;
+    if (!sentTo || busy) return;
     setBusy(true);
     try {
-      const { error } = await supabase.auth.verifyOtp({ email: sentTo, token: code, type: "signup" });
-      if (error) { toast.error("The code is invalid or expired. Request a new email."); return; }
-      const { data, error: userError } = await supabase.auth.getUser();
-      if (userError || !data.user) { toast.error("Verification could not be completed"); return; }
-      await navigate({ to: "/feed", replace: true });
-    } catch { toast.error("Could not verify the code. Please try again."); }
+      const recovery = mode === "forgot";
+      await verifyEmailCode(sentTo, code, recovery ? "recovery" : "signup");
+      if (recovery) qc.setQueryData(["password-recovery"], true);
+      await navigate({ to: recovery ? "/reset-password" : "/feed", replace: true });
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not verify the code. Please try again."); }
     finally { setBusy(false); }
   }
 
@@ -54,16 +56,16 @@ function AuthPage() {
     if (Date.now() < resendAt) { toast.error("Please wait a minute before requesting another email"); return; }
     setBusy(true);
     try {
-      const { error } = await supabase.auth.resend({ type: "signup", email: sentTo, options: { emailRedirectTo: window.location.origin } });
-      if (error) { toast.error(error.message); return; }
+      await requestEmailCode(sentTo, mode === "forgot" ? "recovery" : "signup");
       setResendAt(Date.now() + 60000);
-      toast.success("Confirmation email requested");
-    } catch { toast.error("Could not resend the email"); }
+      toast.success("New verification email requested");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not resend the email"); }
     finally { setBusy(false); }
   }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     try {
       if (mode === "signup") {
@@ -85,9 +87,9 @@ function AuthPage() {
       } else if (mode === "forgot") {
         const parsed = emailSchema.safeParse(email);
         if (!parsed.success) return void toast.error("Enter a valid email");
-        const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, { redirectTo: `${window.location.origin}/reset-password` });
-        if (error) return void toast.error(error.message);
+        await requestEmailCode(parsed.data, "recovery");
         setSentTo(parsed.data);
+        setResendAt(Date.now() + 60000);
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) return void toast.error(error.message);
@@ -111,11 +113,10 @@ function AuthPage() {
         {sentTo ? (
           <div className="mt-10 rounded-xl border bg-card p-6 shadow-card">
             <h2 className="font-display text-2xl text-primary">Check your email</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {mode === "forgot" ? "If an account exists for " : "Check the email sent to "}<span className="font-medium text-foreground">{sentTo}</span>{mode === "forgot" ? ", you will receive password-reset instructions. Check your spam folder too." : ". Open the confirmation link, or enter the code if your email includes one."}
-            </p>
-            {mode === "signup" && <div className="mt-5 space-y-3"><EmailCodeForm busy={busy} onVerify={verifyCode} /><Button variant="ghost" disabled={busy} className="w-full" onClick={resend}>Resend confirmation email</Button></div>}
-            {mode === "forgot" && <Button variant="outline" className="mt-5 w-full" onClick={() => navigate({ to: "/reset-password" })}>Enter a recovery code</Button>}
+             <p className="mt-2 text-sm text-muted-foreground">
+               {mode === "forgot" ? "If an account exists for " : "Verification email requested for "}<span className="font-medium text-foreground">{sentTo}</span>{mode === "forgot" ? ", a recovery email will be sent. Check your spam folder too." : ". Check your spam folder too."}
+             </p>
+             <div className="mt-5 space-y-3"><EmailCodeForm busy={busy} onVerify={verifyCode} /><Button variant="ghost" disabled={busy} className="w-full" onClick={resend}>Resend verification email</Button></div>
             <Button variant="outline" className="mt-5 w-full" onClick={() => { setSentTo(null); setMode("signin"); }}>
               Back to sign in
             </Button>

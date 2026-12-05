@@ -22,15 +22,16 @@ export async function extractGuideFile(file: File): Promise<string> {
   if (file.type === "application/pdf") {
     const pdfjs = await import("pdfjs-dist");
     pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
-    const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
     try {
+      const doc = await loadingTask.promise;
       let text = "";
       for (let page = 1; page <= doc.numPages; page++) {
         const content = await (await doc.getPage(page)).getTextContent();
         text += `\nPage ${page}: ${content.items.map((item) => "str" in item ? item.str : "").join(" ")}`;
       }
       return text;
-    } finally { await doc.destroy(); }
+    } finally { await loadingTask.destroy(); }
   }
   const url = URL.createObjectURL(file);
   try {

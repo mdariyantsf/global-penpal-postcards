@@ -1,4 +1,5 @@
 # Account security and admin updates
+- [x] Unify in-app signup/recovery OTP verification and verify rejection paths.
 - [ ] Replace Study Guide with key-free general AI Guide and plus-menu attachments.
 - [ ] Save the single AI conversation to each account and verify reload/security.
 - [x] Add authenticated AI Study Guide with PDF input, chapter teaching, follow-up questions, and downloadable notes.
@@ -8,5 +9,5 @@
 - [x] Add admin-only paginated member email directory, ban, and removal.
 - [x] Enforce confirmed designated-admin identity and banned-member restrictions in database.
 - [x] Verify permission tests, invalid recovery-code rejection, guest redirects, and the real admin directory.
-- [ ] Activate custom OTP emails (blocked until the owner provides a sending domain).
+- [ ] Activate code-only signup/recovery emails with codes in the subject (blocked until the owner sets up a sending domain).
 - [ ] Verify successful email-code signup and password change end-to-end (blocked by sending-domain setup and access to a test inbox).
