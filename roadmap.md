@@ -1,4 +1,6 @@
 # Account security and admin updates
+- [ ] Fix self-service account deletion without a deployment-specific private key, including private attachments.
+- [ ] Activate emailed signup/recovery OTP templates (blocked until a sender domain is configured).
 - [x] Unify in-app signup/recovery OTP verification and verify rejection paths.
 - [ ] Replace Study Guide with key-free general AI Guide and plus-menu attachments.
 - [ ] Save the single AI conversation to each account and verify reload/security.

@@ -37,3 +37,4 @@ use the editor.
 - Auth-user directories and bans use authenticated server functions with a database role check before loading privileged helpers; this prevents email exposure and unauthorized moderation.
 - Restrictive active-member policies recheck account confirmation and bans in the database, so existing tokens cannot bypass suspension.
 - Email verification and recovery share the hosted-Auth code verifier; never generate or store OTPs locally, and only customize auth emails through the managed scaffold, so code expiry and single-use validation remain server-enforced.
+- Self-service account deletion uses the authenticated client to recursively remove both upload buckets through Storage API, then a no-argument caller-scoped database function; this avoids deployment-specific private keys and prevents orphaned uploads or deleting another user.

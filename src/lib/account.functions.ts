@@ -5,8 +5,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 export const deleteMyAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { purgeUser } = await import("./account.server");
-    await purgeUser(context.userId);
+    const { deleteOwnAccount } = await import("./account-deletion");
+    await deleteOwnAccount(context.supabase);
     return { ok: true };
   });
 

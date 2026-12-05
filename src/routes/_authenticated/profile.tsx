@@ -24,6 +24,7 @@ function ProfilePage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const del = useServerFn(deleteMyAccount);
+  const [deleting, setDeleting] = useState(false);
   const profile = useQuery({ queryKey: ["profile", me.data?.id], enabled: !!me.data, queryFn: async () => (await supabase.from("profiles").select("*").eq("id", me.data!.id).single()).data });
   const [form, setForm] = useState({ name: "", country: "", language: "", bio: "", interests: "" });
   useEffect(() => { if (profile.data) setForm({ name: profile.data.name, country: profile.data.country, language: profile.data.language, bio: profile.data.bio, interests: profile.data.interests }); }, [profile.data]);
@@ -50,8 +51,13 @@ function ProfilePage() {
     qc.invalidateQueries();
   }
   async function deleteAccount() {
+    if (deleting) return;
     if (!window.confirm("Delete your account and all your content? This cannot be undone.")) return;
-    try { await del(); } catch { return void toast.error("Could not delete your account"); }
+    setDeleting(true);
+    try { await del(); } catch (error) {
+      setDeleting(false);
+      return void toast.error(error instanceof Error ? error.message : "Could not delete your account");
+    }
     await signOutEverywhere(qc);
     navigate({ to: "/auth", replace: true });
   }
@@ -71,7 +77,7 @@ function ProfilePage() {
         <div className="space-y-1.5"><Label htmlFor="bio">Bio</Label><Textarea id="bio" maxLength={1000} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} /></div>
         <Button type="submit" className="w-full">Save</Button>
       </form>
-      <Button variant="destructive" className="w-full" onClick={deleteAccount}>Delete my account</Button>
+      <Button variant="destructive" className="w-full" disabled={deleting} onClick={deleteAccount}>{deleting ? "Deleting…" : "Delete my account"}</Button>
     </div>
   );
 }
