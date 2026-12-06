@@ -9,7 +9,7 @@ export async function listMembers(page: number) {
   return {
     members: data.users.map((user) => {
       const profile = profiles.data?.find((p) => p.id === user.id);
-      return { id: user.id, email: user.email ?? "", name: profile?.name ?? "", country: profile?.country ?? "", createdAt: user.created_at, confirmed: Boolean(user.email_confirmed_at), banned: Boolean(user.banned_until && new Date(user.banned_until).getTime() > Date.now()) };
+      return { id: user.id, email: user.email ?? "", name: profile?.name ?? "", country: profile?.country ?? "", createdAt: user.created_at, banned: Boolean(user.banned_until && new Date(user.banned_until).getTime() > Date.now()) };
     }),
     hasNext: data.users.length === 20,
   };

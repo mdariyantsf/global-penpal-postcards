@@ -66,7 +66,7 @@ function AdminPage() {
       {members.data?.members.map((member) => <div key={member.id} className="space-y-2 rounded-lg border bg-card p-4">
         <Link to="/members/$id" params={{ id: member.id }} className="font-medium text-primary underline">{member.name || "Member"}</Link>
         <p className="break-all text-sm">{member.email}</p>
-        <p className="text-xs text-muted-foreground">{member.country || "Country not added"} · Joined {new Date(member.createdAt).toLocaleDateString()} · {member.banned ? "Banned" : member.confirmed ? "Verified" : "Unverified"}</p>
+        <p className="text-xs text-muted-foreground">{member.country || "Country not added"} · Joined {new Date(member.createdAt).toLocaleDateString()} · {member.banned ? "Banned" : "Active"}</p>
         {member.id !== me.data?.id && <div className="flex flex-wrap gap-2"><Button size="sm" variant="destructive" disabled={busyId !== null || member.banned} onClick={() => banProfile(member.id)}>Ban account</Button><Button size="sm" variant="outline" disabled={busyId !== null} onClick={() => removeProfile(member.id)}>Remove profile</Button></div>}
       </div>)}
       <div className="flex items-center justify-between gap-3"><Button variant="outline" disabled={page === 1 || members.isFetching} onClick={() => setPage(page - 1)}>Previous</Button><span className="text-sm text-muted-foreground">Page {page}</span><Button variant="outline" disabled={!members.data?.hasNext || members.isFetching} onClick={() => setPage(page + 1)}>Next</Button></div>
