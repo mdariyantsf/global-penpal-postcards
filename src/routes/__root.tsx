@@ -84,9 +84,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "GlobalMeet" },
-      { name: "description", content: "GlobalMeet is a safe pen-pal community for students around the world." },
+      {
+        name: "description",
+        content: "GlobalMeet is a safe pen-pal community for students around the world.",
+      },
       { property: "og:title", content: "GlobalMeet" },
-      { property: "og:description", content: "GlobalMeet is a safe pen-pal community for students around the world." },
+      {
+        property: "og:description",
+        content: "GlobalMeet is a safe pen-pal community for students around the world.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -96,6 +102,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap",
+      },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Google+Sans:wght@500&display=swap",
       },
       {
         rel: "stylesheet",

@@ -57,6 +57,13 @@
       "when": 1796440835112,
       "tag": "0007_secure_self_account_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796523403053,
+      "tag": "0008_allow_google_signup_profiles",
+      "breakpoints": true
     }
   ]
 }
